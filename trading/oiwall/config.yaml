@@ -1,0 +1,102 @@
+# OI-Wall Signal Engine - PAPER MODE ONLY.  The engine never places orders.
+paper_mode: true            # must stay true; main.py refuses to start otherwise
+
+capital: 620000             # rupees; risk per trade = capital * risk_pct
+risk_pct: 1.0
+
+poll_minutes: 5             # candles + option-chain refresh interval
+data_dir: data/oiwall
+
+# Wall / signal thresholds (per instrument values below override these)
+defaults:
+  wall_adr_mult: 1.0        # only walls within 1x average daily range of price
+  adr_days: 20
+  near_wall_pct: 0.15       # Trigger A: price within this % of a wall (converted to points)
+  stop_buffer_pct: 0.15     # stop "just beyond the wall"
+  min_rr: 2.0
+  min_oi_lots: 300          # thinner than this at a key strike -> UNRELIABLE
+  max_spread_pct: 5.0       # bid-ask spread / mid at key strikes above this -> UNRELIABLE
+  strikes_each_side: 20     # option ladder fetched around ATM
+  iv_avg_days: 10           # "recent average" IV window
+  iv_high_ratio: 1.15       # IV above avg * this -> "IV high"
+  iv_low_ratio: 0.90        # IV below avg * this -> "IV cooled"
+  headline_adr_pct: 2.5
+  trail_mode: ema9          # ema9 | prev_bar  (E2/E3 trailing rule on 5-min closes)
+  charges_pct: 0.04         # round trip, as % of entry, converted to points
+  entry_triggers: [A, B]    # A = fade wall, B = 15m breakout, C = 1h Stoch RSI cross
+  # Trigger C (user rule 16 Dec 2026): 1-hour Stoch RSI %K crosses ABOVE 70 -> long, BELOW 30 -> short.
+  # Backtest Sep25-Dec26 (mcx_stochrsi_1h_lab.py): GOLDM 4h hold t 3.1 vs random, both halves +; CRUDEOILM ~0.
+  stochrsi_hi: 70
+  stochrsi_lo: 30
+  stochrsi_n: 14
+  c_hold_min: 240           # E1 = exit 4 hours after entry
+  c_last_entry: "22:00"     # no new C trade after this (no overnight holds)
+
+instruments:
+  NIFTY:
+    enabled: true
+    exchange: NFO
+    session: ["09:15", "15:30"]
+    square_off: "15:15"
+    expiry_time_stop: "14:30"     # hard time stop on expiry day
+    price_source: spot            # NIFTY options settle on spot; signals use the index
+    spot_token: "99926000"
+    fut_name: NIFTY
+    opt_name: NIFTY
+    opt_type: OPTIDX
+    fut_type: FUTIDX
+    point_value: 65               # rupees per point per lot
+    mini: "NIFTY futures (1 lot = 65)"
+    charges_pct: 0.06             # 2026 STT 0.05% on the sell side + slippage
+  CRUDEOIL:
+    entry_triggers: [C]           # MCX switched to 1h Stoch RSI (16 Dec 2026); walls shown as context only
+    enabled: true
+    exchange: MCX
+    session: ["09:00", "23:30"]
+    square_off: "23:15"
+    expiry_time_stop: "17:00"
+    price_source: futures
+    fut_name: CRUDEOIL
+    opt_name: CRUDEOIL
+    opt_type: OPTFUT
+    fut_type: FUTCOM
+    point_value: 100
+    mini: "CRUDEOILM (Rs10/pt)"
+    charges_pct: 0.04
+  GOLD:
+    entry_triggers: [C]           # MCX switched to 1h Stoch RSI (16 Dec 2026); walls shown as context only
+    enabled: true
+    exchange: MCX
+    session: ["09:00", "23:30"]
+    square_off: "23:15"
+    expiry_time_stop: "17:00"
+    price_source: futures
+    fut_name: GOLD
+    opt_name: GOLD
+    opt_type: OPTFUT
+    fut_type: FUTCOM
+    point_value: 100
+    mini: "GOLDM (Rs10/pt)"
+    charges_pct: 0.04
+    min_oi_lots: 100
+  GOLDM:
+    entry_triggers: [C]           # MCX switched to 1h Stoch RSI (16 Dec 2026); walls shown as context only
+    enabled: false
+    exchange: MCX
+    session: ["09:00", "23:30"]
+    square_off: "23:15"
+    expiry_time_stop: "17:00"
+    price_source: futures
+    fut_name: GOLDM
+    opt_name: GOLDM
+    opt_type: OPTFUT
+    fut_type: FUTCOM
+    point_value: 10
+    mini: "GOLDM (Rs10/pt)"
+    charges_pct: 0.04
+    min_oi_lots: 100
+
+schedule:
+  eod_nse: "15:35"
+  eod_mcx: "23:40"
+  weekly_eval: "sat 10:00"

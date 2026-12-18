@@ -1,0 +1,17 @@
+# Core trading dependencies
+python-dotenv>=1.0.0
+requests>=2.31.0
+pytz>=2023.3
+pandas>=2.0.0
+numpy>=1.24.0
+
+# Zerodha execution & Telegram
+kiteconnect>=5.0.0
+Telethon>=1.30.0
+
+# Angel One Research (historical data)
+smartapi-python
+pyotp>=2.8.0
+
+# Testing
+pytest>=7.0.0

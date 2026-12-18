@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Secrets & Environment
+.env
+KILL
+
+# SQLite databases & logs
+*.db
+*.sqlite3
+logs/
+trading/state.db
+trading/execution/state.db
+trades.csv
+
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Large data / local-only (added for GitHub push)
+data/
+data.zip
+scrip_master.json
+reports/
+.pytest_cache/
+*.session
+*.session-journal
+.claude/settings.local.json
+*.bak
