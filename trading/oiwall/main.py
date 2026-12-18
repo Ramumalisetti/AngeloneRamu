@@ -309,6 +309,8 @@ class Engine:
               + " (K " + ("%.1f" % K.iat[-1]) + ") -> " + side,
               ("Trend filter: SKIP - trend " + trend + " కి వ్యతిరేకం (filtered paper లో తీసుకోదు)" if against else
                "Trend filter: TAKE - trend " + trend + " ✅"),
+              ("⭐ ప్రధాన commodity signal (gold 1h, backtest రెండు halves +)" if (not against and "GOLD" in str(ic.get("name", ic.get("symbol", ""))).upper())
+               else "ℹ️ Watch మాత్రమే"),
               "Entry: next bar open (~" + tg.f0(price) + ")",
               "Exit: E1 4h (" + exit_t + ") | E2 opposite cross | E3 square-off " + ic["square_off"],
               "Walls (context): PE " + tg.f0(w.support) + " - CE " + tg.f0(w.resistance) + " | Buildup: " + buildup,

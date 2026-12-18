@@ -133,13 +133,22 @@ def silver_1h(client, scrips, state) -> list[str]:
                                             c.iloc[-1 - CCI_LOOKBACK:-1].max())):
         if flag and state.get(key) != last_ts:
             state[key] = last_ts
-            out.append(f"{emo} *సిల్వర్* ({fm['symbol']}) — *1h* CCI వేగంగా {txt} ({CCI_LOOKBACK} candles లోపు)\n"
+            out.append(rank_tag("SILVERM", "1h") + f"{emo} *సిల్వర్* ({fm['symbol']}) — *1h* CCI వేగంగా {txt} ({CCI_LOOKBACK} candles లోపు)\n"
                        f"   {end_t} candle close: {d.close.iat[-1]:,.0f} | CCI {ref:.0f} → {c.iat[-1]:.0f}"
                        f"\n   👉 {'BUY' if side > 0 else 'SELL'} ~{d.close.iat[-1]:,.0f} (next candle open) | tested exit: 2 గంటలు (2 hourly candles)")
             pd.DataFrame([dict(time=datetime.now().strftime("%Y-%m-%d %H:%M:%S"), symbol=fm["symbol"],
                                tf="1h CCI THRUST " + ("UP" if side > 0 else "DOWN"), candle=last_ts, close=d.close.iat[-1],
                                k_prev=round(ref, 1), k=round(c.iat[-1], 1))]).to_csv(LOG, mode="a", header=not LOG.exists(), index=False)
     return out
+
+
+def rank_tag(name: str, tf: str) -> str:
+    """Priority label (user 18 Dec 2026: rank by backtest; 1h signals work best on MCX)."""
+    if tf == "1h":
+        return "⭐ *ప్రధాన signal* (1h — backtest లో అన్ని quarters +)\n"
+    if name == "GOLDM" and tf == "15m":
+        return "🟡 *Watch* (gold 15m — backtest లో కొంచెం +, 2 గంటల hold)\n"
+    return "ℹ️ _Info మాత్రమే (5m/15m crude/gas/gold 5m — backtest లో edge లేదు)_\n"
 
 
 def check(client, scrips, state, tfs_due, send):
@@ -173,7 +182,7 @@ def check(client, scrips, state, tfs_due, send):
             if c.iat[-2] <= CCI_LEVEL < c.iat[-1] and c.iloc[-1 - CCI_LOOKBACK:-1].min() <= -CCI_PRIOR and state.get(ck) != last_ts:
                 state[ck] = last_ts
                 end_t = (d["ts"].iat[-1] + pd.Timedelta(minutes=minutes)).strftime("%H:%M")
-                msgs.append(f"🟠 *{te}* ({fm['symbol']}) — *{tf}* CCI వేగంగా -{CCI_PRIOR:.0f} నుండి +{CCI_LEVEL:.0f} పైకి ({CCI_LOOKBACK} candles లోపు)\n"
+                msgs.append(rank_tag(name, tf) + f"🟠 *{te}* ({fm['symbol']}) — *{tf}* CCI వేగంగా -{CCI_PRIOR:.0f} నుండి +{CCI_LEVEL:.0f} పైకి ({CCI_LOOKBACK} candles లోపు)\n"
                             f"   {end_t} candle close: {d.close.iat[-1]:.2f} | CCI {c.iloc[-1 - CCI_LOOKBACK:-1].min():.0f} → {c.iat[-1]:.0f}" + levels(d, name, tf, +1))
                 row = pd.DataFrame([dict(time=datetime.now().strftime("%Y-%m-%d %H:%M:%S"), symbol=fm["symbol"], tf=tf + " CCI THRUST UP",
                                          candle=last_ts, close=d.close.iat[-1], k_prev=round(c.iat[-2], 1),
@@ -183,7 +192,7 @@ def check(client, scrips, state, tfs_due, send):
             if c.iat[-2] >= -CCI_LEVEL > c.iat[-1] and c.iloc[-1 - CCI_LOOKBACK:-1].max() >= CCI_PRIOR and state.get(cd) != last_ts:
                 state[cd] = last_ts
                 end_t = (d["ts"].iat[-1] + pd.Timedelta(minutes=minutes)).strftime("%H:%M")
-                msgs.append(f"🔵 *{te}* ({fm['symbol']}) — *{tf}* CCI వేగంగా +{CCI_PRIOR:.0f} నుండి -{CCI_LEVEL:.0f} కిందకి ({CCI_LOOKBACK} candles లోపు)\n"
+                msgs.append(rank_tag(name, tf) + f"🔵 *{te}* ({fm['symbol']}) — *{tf}* CCI వేగంగా +{CCI_PRIOR:.0f} నుండి -{CCI_LEVEL:.0f} కిందకి ({CCI_LOOKBACK} candles లోపు)\n"
                             f"   {end_t} candle close: {d.close.iat[-1]:.2f} | CCI {c.iloc[-1 - CCI_LOOKBACK:-1].max():.0f} → {c.iat[-1]:.0f}" + levels(d, name, tf, -1))
                 row = pd.DataFrame([dict(time=datetime.now().strftime("%Y-%m-%d %H:%M:%S"), symbol=fm["symbol"], tf=tf + " CCI THRUST DOWN",
                                          candle=last_ts, close=d.close.iat[-1], k_prev=round(c.iat[-2], 1),
@@ -192,6 +201,7 @@ def check(client, scrips, state, tfs_due, send):
     if "1h" in tfs_due:
         msgs += silver_1h(client, scrips, state)
     if msgs:
+        msgs.sort(key=lambda m: 0 if m.startswith("⭐") else 1 if m.startswith("🟡") else 2)   # most useful first
         text = ("🔔 *MCX CCI అలర్ట్*\n\n" + "\n\n".join(msgs) +
                 "\n\n👉 SL = 1 ATR, Target = 1.5 ATR (fixed plan, test చేయలేదు). సమాచారం మాత్రమే. కొత్త fast-CCI rule ఇంకా paper లో ఉంది. ఒంటరిగా buy/sell చేయకండి.")
         print(text)
